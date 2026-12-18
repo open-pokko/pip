@@ -1,0 +1,4 @@
+discord.py==2.7.1
+PyJWT[crypto]>=2.10,<3
+pillow>=12,<13
+fonttools>=4.60,<5

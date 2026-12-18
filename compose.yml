@@ -1,0 +1,16 @@
+name: pip-discord
+services:
+  pip:
+    build: .
+    container_name: pip-discord
+    restart: unless-stopped
+    env_file: .env
+    volumes: [pip-data:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 300m
+    logging: {driver: json-file, options: {max-size: 5m, max-file: "3"}}
+volumes:
+  pip-data:
