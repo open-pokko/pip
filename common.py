@@ -6,7 +6,7 @@ import discord
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("PIP_DATA", HERE / "data"))
 ORG = os.environ.get("GITHUB_ORG", "open-pokko")
-REPOS = os.environ.get("GITHUB_REPOS", "open-pokko nest burrow den chirp shop pip website .github").split()
+REPOS = os.environ.get("GITHUB_REPOS", "open-pokko nest burrow den chirp shop mini-apps pip website .github").split()
 GUIDE = f"https://github.com/{ORG}/.github/blob/main/CONTRIBUTING.md"
 SOURCE = "https://github.com/open-pokko/pip"
 CORAL, AMBER, MINT, SKY, VIOLET, PINK, GREY, RED = 0xFF6B4A, 0xF59E0B, 0x10B981, 0x3B82F6, 0x8B5CF6, 0xEC4899, 0x64748B, 0xDC2626

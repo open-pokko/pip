@@ -96,8 +96,43 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             async def __call__(s, m, path, **k): return [dict(id=1, draft=False, published_at="2026-06-01T00:00:00Z", body="Notes", name="v1", tag_name="v1", html_url="https://x")] if "releases" in path else [issue, pr]
         f.gh = G(); await f.look("nest"); f.post.assert_not_awaited()                                  # premier passage : silence
         self.bot.store.set("since:nest", "2026-05-01T00:00:00Z"); await f.look("nest"); where = [c.args[0] for c in f.post.await_args_list]
-        self.assertEqual(sorted(where), ["announcements", "general", "github", "github", "github"]); self.assertEqual(self.bot.store.request(1)["status"], "done")
-        self.bot.store.set("since:nest", "2026-05-01T00:00:00Z"); await f.look("nest"); self.assertEqual(f.post.await_count, 5)      # rien en double
+        self.assertEqual(sorted(where), ["announcements", "general", "github", "github", "github", "github"]); self.assertEqual(self.bot.store.request(1)["status"], "done")
+        self.bot.store.set("since:nest", "2026-05-01T00:00:00Z"); await f.look("nest"); self.assertEqual(f.post.await_count, 6)      # rien en double
+
+    async def test_release_picture(self):
+        text, image = feed.notes("# Title\n\n![The catalogue](https://x.y/a(1.png)\n\n\nHello [a link](https://z)\n<img width=3 src='https://x.y/b.png'>"); self.assertEqual(image, "https://x.y/a(1.png")
+        self.assertNotIn("!", text); self.assertIn("[a link](https://z)", text); self.assertNotIn("<img", text); self.assertEqual(feed.notes(None), ("", None))
+        f = feed.Feed(self.bot); f.post = AsyncMock()
+        await f.released("open-pokko", dict(name="Open-Pokko 0.3.0: mini-apps", tag_name="v0.3.0", html_url="https://x", body="# Open-Pokko 0.3.0: mini-apps\n\nAsk a Pok.\n\n![The catalogue](https://x.y/a.png)\n"))
+        embed = f.post.await_args_list[0].args[1]; self.assertEqual((embed.title, embed.description, embed.image.url), ("Open-Pokko 0.3.0: mini-apps", "Ask a Pok.", "https://x.y/a.png"))
+
+    async def test_activity(self):
+        person = dict(login="sam", id=7, type="User", html_url="https://github.com/sam", avatar_url="https://x/y.png"); commit = lambda n, text="fix: a *thing*\n\nmore": dict(sha=f"{n:040d}", html_url=f"https://c/{n}", author=person, commit=dict(message=text, author=dict(name="Sam")))
+        world = dict(head=1, stars=3, forks=0, lost=False)
+        class G:
+            ready = True
+            async def __call__(s, m, path, **k):
+                if "/compare/" in path:
+                    if world["lost"]: raise GitHubError(404, "")
+                    old = int(path.split("/compare/")[1].split("...")[0]); new = [commit(n) for n in range(old + 1, world["head"] + 1)]; return dict(status="ahead", commits=new, total_commits=len(new), html_url="https://compare")
+                if path.endswith("/commits"): return [commit(world["head"])]
+                if path.endswith("/issues/comments"): return [dict(id=1, created_at="2026-06-01T00:00:00Z", user=person, body="Hello @everyone", html_url="https://c", issue_url="https://api/issues/12"), dict(id=2, created_at="2026-06-01T00:00:00Z", user=person | {"type": "Bot"}, body="beep", html_url="https://c", issue_url="https://api/issues/12"), dict(id=3, created_at="2020-06-01T00:00:00Z", user=person, body="old", html_url="https://c", issue_url="https://api/issues/12")]
+                if path.endswith("/pulls/comments"): return []
+                if path.endswith("/stargazers"): return [person | {"id": n, "login": f"fan{n}"} for n in range(world["stars"])]
+                if path.endswith("/forks"): return [dict(owner=person, html_url="https://fork")]
+                return dict(stargazers_count=world["stars"], forks_count=world["forks"], html_url="https://repo")
+        f = feed.Feed(self.bot); f.gh = G(); f.post = AsyncMock(); titles = lambda: [c.args[1].title for c in f.post.await_args_list]
+        async def round():
+            f.post.reset_mock()
+            for part in (f.pushes, f.comments, f.fans): await part("nest")
+        await round(); self.assertEqual(titles(), [])                                                    # premier passage : silence
+        self.bot.store.set("comments:nest", "2026-05-01T00:00:00Z"); world |= dict(head=14, stars=5, forks=1); await round()
+        self.assertEqual(titles(), ["[nest] 13 new commits", "[nest] 💬 New comment on #12", "[nest] ⭐ New star", "[nest] ⭐ New star", "[nest] 🍴 New fork"])
+        text = f.post.await_args_list[0].args[1].description; self.assertIn("3 more", text); self.assertEqual(text.count("https://c/"), 10); self.assertNotIn("more\n\n", text); self.assertIn("\\*thing\\*", text)
+        self.assertNotIn("@everyone", f.post.await_args_list[1].args[1].description)
+        await round(); self.assertEqual(titles(), [])                                                    # rien en double
+        world["stars"] = 4; await round(); world["stars"] = 5; await round(); self.assertEqual(titles(), [])   # une étoile retirée puis remise
+        world |= dict(head=20, lost=True); await round(); self.assertEqual(titles(), ["[nest] History rewritten"])
 
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)

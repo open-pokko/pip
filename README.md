@@ -47,7 +47,7 @@ To give you an issue, Pip has to know which GitHub account is yours. You type a 
 | **Welcome** | A card, a private message, roles to pick, a hand in the help forum |
 | **Moderation** | `/warn`, `/mute`, `/kick`, `/ban`, `/clear`, `/lock`, `/slowmode`, and "Report to the team" on any message |
 | **Logs** | Arrivals, departures, sanctions, role changes, edited and deleted messages with their text. Only the team reads them |
-| **GitHub news** | New issues, pull requests, merges and releases |
+| **GitHub news** | Commits, issues, pull requests, comments, stars, forks and releases, two minutes at most after they happen. No webhook to set up |
 
 Pip answers in French to people whose Discord is in French, and in English to everyone else.
 

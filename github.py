@@ -20,7 +20,7 @@ class GitHub:
 
     async def raw(self, method, url, token=None, **kwargs):
         if not self.session: self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25), headers={"User-Agent": "open-pokko-pip", "X-GitHub-Api-Version": "2022-11-28"})
-        headers = {"Accept": "application/json"} | ({"Authorization": f"Bearer {token}"} if token else {})
+        headers = {"Accept": kwargs.pop("accept", "application/json")} | ({"Authorization": f"Bearer {token}"} if token else {})
         async with self.session.request(method, url, headers=headers, **kwargs) as r:
             text = await r.text()
             if r.status >= 400: raise GitHubError(r.status, text)
