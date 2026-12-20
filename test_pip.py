@@ -179,6 +179,13 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.gh.open_issues = none
         with self.assertRaises(GitHubError): await self.cog.pick_repo(self.act(self.alex))
 
+    async def test_discord_fails_while_an_issue_closes(self):
+        f = feed.Feed(self.bot); await self.link(self.alex); await self.request(self.alex, 1); self.bot.store.move(1, "pending", "comment"); self.bot.store.move(1, "comment", "assigned")
+        news = thing(discord.TextChannel); news.name = "github"; news.send = AsyncMock(side_effect=refusal()); self.guild.channels.append(news)
+        issue = self.gh.issues[1] | dict(created_at="2026-01-01T00:00:00Z", state="closed", closed_at="2026-06-01T00:00:00Z", state_reason="completed", user={"type": "User", "login": "x", "id": 3, "html_url": "https://x", "avatar_url": "https://x"})
+        f.gh = AsyncMock(side_effect=lambda m, path, **k: [] if "releases" in path else [issue])
+        self.bot.store.set("since:nest", "2026-05-01T00:00:00Z"); await f.look("nest"); self.assertEqual(self.bot.store.request(1)["status"], "done"); self.assertEqual(self.bot.store.active(10), [])
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

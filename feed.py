@@ -56,7 +56,9 @@ class Feed(commands.Cog):
 
     async def post(self, where, embed, ping=None, view=None):
         hall = channel(self.bot.home, where); r = role(self.bot.home, ping) if ping else None
-        if hall: return await hall.send(r.mention if r else None, embed=embed, allowed_mentions=discord.AllowedMentions(roles=[r] if r else False), **({"view": view} if view else {}))
+        if not hall: return
+        try: return await hall.send(r.mention if r else None, embed=embed, allowed_mentions=discord.AllowedMentions(roles=[r] if r else False), **({"view": view} if view else {}))
+        except discord.HTTPException as e: log.warning("%s: %s", where, e)  # une nouvelle perdue, mais la suite (demandes finies, rôles) se fait
 
     def about(self, repo, i, what, color):
         return card(title=cut(f"{what} · {i['title']}", 250), url=i["html_url"], color=color).set_author(name=i["user"]["login"], url=i["user"]["html_url"], icon_url=i["user"]["avatar_url"]).set_footer(text=f"{repo} #{i['number']}")
