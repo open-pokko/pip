@@ -12,7 +12,7 @@ COMMITS = 10  # au-delà, on compte
 
 def notes(body):
     """Les notes d'une version, sans leurs images : Discord n'en montre qu'une, à part. Rend le texte et la première image."""
-    body = re.sub(r"<!--.*?-->", "", body or "", flags=re.S); found = IMAGE.search(body)
+    body = re.sub(r"<!--.*?-->", "", (body or "").replace("\r\n", "\n"), flags=re.S); found = IMAGE.search(body)
     return re.sub(r"\n{3,}", "\n\n", IMAGE.sub("", body)).strip(), found and (found[1] or found[2])
 
 class Feed(commands.Cog):

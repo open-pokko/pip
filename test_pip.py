@@ -224,6 +224,10 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.bot.store.person(10)); self.assertIsNone(self.bot.store.request(1)); self.assertIsNotNone(self.bot.store.person(11))
         self.guild.fetch_member.side_effect = refusal(); await self.cog.on_ready(); self.assertIsNotNone(self.bot.store.person(11))      # Discord en panne : on ne touche à rien
 
+    async def test_release_written_on_the_website(self):
+        """Le site de GitHub enregistre des retours à la ligne Windows."""
+        f = feed.Feed(self.bot); f.post = AsyncMock(); await f.released("nest", dict(name="Nest 1", tag_name="v1", html_url="https://x", body="# Nest 1\r\n\r\nHello\r\n\r\n\r\n\r\nBye")); self.assertEqual(f.post.await_args_list[0].args[1].description, "Hello\n\nBye")
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position
