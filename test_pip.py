@@ -152,6 +152,12 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.bot.store.active(10), []); self.desk.send.side_effect = None
         i = await self.request(self.alex, 1); self.assertIn("Sent!", self.said(i))
 
+    async def test_lock_refused_by_discord(self):
+        m = moderation.Moderation(self.bot); self.hall.id = 5; self.hall.overwrites_for.return_value = discord.PermissionOverwrite(); self.hall.set_permissions = AsyncMock(side_effect=refusal(discord.Forbidden, 403))
+        async def door(closed): i = self.act(self.boss); i.channel = self.hall; await m.door(i, closed); return self.said(i)
+        with self.assertRaises(discord.Forbidden): await door(True)
+        self.hall.set_permissions.side_effect = None; self.assertIn("closed for now", await door(True)); self.assertIn("Already", await door(True)); self.assertIn("Open again", await door(False))
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

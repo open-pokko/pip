@@ -168,9 +168,10 @@ class Moderation(commands.Cog):
         if closed == (self.db.get(key) is not None and self.db.get(key) != ""): return await tell(interaction, tr(interaction, "Already done.", "C'est déjà le cas."), color=AMBER)
         if closed:
             # On retient le réglage d'avant, pour ne pas ouvrir un salon qui était déjà en lecture seule.
-            self.db.set(key, rule.send_messages); rule.send_messages = False
-        else: rule.send_messages = {"True": True, "False": False}.get(self.db.get(key)); self.db.set(key, "")
+            before = rule.send_messages; rule.send_messages = False
+        else: before = ""; rule.send_messages = {"True": True, "False": False}.get(self.db.get(key))
         await here.set_permissions(interaction.guild.default_role, overwrite=None if rule.is_empty() else rule, reason=str(interaction.user))
+        self.db.set(key, before)
         await self.bot.note(interaction.guild, "🔒" if closed else "🔓", "Channel locked" if closed else "Channel unlocked", f"{here.mention}\n**By** {interaction.user.mention}", AMBER if closed else MINT)
         await interaction.response.send_message(embed=card("🔒 This channel is closed for now." if closed else "🔓 Open again!", color=AMBER if closed else MINT))
 
