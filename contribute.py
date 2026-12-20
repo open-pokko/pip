@@ -329,6 +329,16 @@ class Contribute(commands.Cog):
     async def on_member_remove(self, member):
         if member.guild == self.bot.home: await self.forget(member.guild, member.id, "This person left the server")
 
+    @commands.Cog.listener()
+    async def on_ready(self):
+        """Ceux qui sont partis pendant que Pip était éteint : on oublie aussi leur compte."""
+        guild = self.bot.get_guild(self.bot.home_id)
+        for p in self.db.all("SELECT discord_id FROM people") if guild else []:
+            if guild.get_member(p["discord_id"]): continue
+            try: await guild.fetch_member(p["discord_id"])
+            except discord.NotFound: await self.forget(guild, p["discord_id"], "This person left the server")
+            except discord.HTTPException as e: log.warning("left? %s", e)
+
     # ── Commandes ──
     @app_commands.command(description="Link your GitHub account")
     async def verify(self, interaction): await self.start_link(interaction)

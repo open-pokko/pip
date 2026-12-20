@@ -39,7 +39,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.hall = thing(discord.TextChannel); self.hall.name = "💬・general"; self.hall.send = AsyncMock()
         self.alex = self.person(10, "alex"); self.sam = self.person(11, "sam"); self.boss = self.person(1, "boss", [self.roles["Maintainer"]])
         people = {m.id: m for m in (self.alex, self.sam, self.boss)}
-        self.guild = thing(discord.Guild, id=1, roles=list(self.roles.values()), channels=[self.desk, self.hall], emojis=[]); self.guild.get_member = people.get; bot.home = self.guild
+        self.guild = thing(discord.Guild, id=1, roles=list(self.roles.values()), channels=[self.desk, self.hall], emojis=[]); self.guild.get_member = people.get; bot.home = bot.get_guild.return_value = self.guild
         self.cog = contribute.Contribute(bot)
 
     def person(self, uid, name, roles=()):
@@ -213,6 +213,16 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         await gh.close(); server.close(); start = {"device_code": "x", "expires_in": 900, "interval": -1}
         gh.raw = AsyncMock(side_effect=[GitHubError(502, ""), {"error": "authorization_pending"}, {"access_token": "t"}, {"login": "alexdev"}]); self.assertEqual(await gh.device_wait(start), {"login": "alexdev"})
         gh.raw = AsyncMock(side_effect=[{"error": "access_denied"}]); self.assertIsNone(await gh.device_wait(start))
+
+    async def test_people_who_left_while_pip_was_off(self):
+        await self.link(self.alex); await self.request(self.alex, 1); self.gh.device_wait = AsyncMock(return_value=dict(id=43, login="samdev", type="User", html_url="https://x", created_at="2020-01-01T00:00:00Z", public_repos=3, followers=1, avatar_url="https://x/y.png")); await self.link(self.sam, "Sam")
+        known = self.guild.get_member; self.guild.get_member = lambda uid: None    # la liste des membres peut être incomplète : on demande à Discord
+        async def fetch(uid):
+            if uid == 10: raise refusal(discord.NotFound, 404, 10007)
+            return known(uid)
+        self.guild.fetch_member = AsyncMock(side_effect=fetch); await self.cog.on_ready()
+        self.assertIsNone(self.bot.store.person(10)); self.assertIsNone(self.bot.store.request(1)); self.assertIsNotNone(self.bot.store.person(11))
+        self.guild.fetch_member.side_effect = refusal(); await self.cog.on_ready(); self.assertIsNotNone(self.bot.store.person(11))      # Discord en panne : on ne touche à rien
 
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
