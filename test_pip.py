@@ -194,6 +194,17 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         for _ in range(2): await f.look("nest"); await f.comments("nest")
         self.assertEqual([c.args[1].title for c in f.post.await_args_list], ["📌 New issue · Issue 1", "[nest] 💬 New comment on #1"])
 
+    async def test_an_unexpected_error_does_not_spin(self):
+        f = feed.Feed(self.bot); self.bot.wait_until_ready = AsyncMock(); seen = []
+        async def look(repo): seen.append(repo); raise ValueError("broken")
+        f.look = look; f.gh = AsyncMock(ready=True, return_value=None)
+        c = self.cog; tries = []; await self.link(self.alex); await self.request(self.alex, 1); self.bot.store.move(1, "pending", "comment")
+        async def assign(guild, r): tries.append(r["id"]); raise ValueError("broken")
+        c.try_assign = assign
+        with self.assertLogs(level="ERROR"):
+            f.poll.start(); c.follow.start(); await asyncio.sleep(0.3)
+        f.poll.cancel(); c.follow.cancel(); self.assertEqual(seen, common.REPOS); self.assertEqual(len(tries), 1)      # un tour, puis on attend le suivant ; un dépôt en panne n'arrête pas les autres
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

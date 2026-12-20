@@ -306,8 +306,10 @@ class Contribute(commands.Cog):
         if not guild or not self.gh.ready: return
         now = time.time()
         for r in self.db.all("SELECT * FROM requests WHERE status = 'comment'"):
-            if now - r["updated"] > COMMENT_DAYS * 86400: await self.release(guild, r, f"No comment on GitHub after {COMMENT_DAYS} days")
-            else: await self.try_assign(guild, r)
+            try:
+                if now - r["updated"] > COMMENT_DAYS * 86400: await self.release(guild, r, f"No comment on GitHub after {COMMENT_DAYS} days")
+                else: await self.try_assign(guild, r)
+            except Exception: log.exception("follow %s", r["id"])  # imprévu : on réessaie au prochain tour
         for r in self.db.all("SELECT * FROM requests WHERE status = 'assigned' AND nudged = 0 AND updated < ?", now - NUDGE_DAYS * 86400):
             self.db.run("UPDATE requests SET nudged = 1 WHERE id = ?", r["id"])
             if member := guild.get_member(r["discord_id"]):
@@ -316,7 +318,7 @@ class Contribute(commands.Cog):
     @follow.before_loop
     async def before(self): await self.bot.wait_until_ready()
     @follow.error
-    async def failed(self, error): log.exception("follow", exc_info=error); self.follow.restart()
+    async def failed(self, error): log.exception("follow", exc_info=error); await asyncio.sleep(60); self.follow.restart()
 
     async def forget(self, guild, discord_id, why):
         for r in self.db.active(discord_id): await self.release(guild, r, why)

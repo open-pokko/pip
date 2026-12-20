@@ -24,15 +24,12 @@ class Feed(commands.Cog):
     async def poll(self):
         if not self.gh.ready or not self.bot.home: return
         for repo in REPOS:
-            try: await self.look(repo)
-            except (GitHubError, OSError, asyncio.TimeoutError, discord.HTTPException) as e: log.warning("%s: %s", repo, e)
-            for part in (self.pushes, self.comments, self.fans):
+            for part in (self.look, self.pushes, self.comments, self.fans):
                 try: await part(repo)
                 except (GitHubError, OSError, asyncio.TimeoutError, discord.HTTPException) as e: log.warning("%s, %s: %s", repo, part.__name__, e)
+                except Exception: log.exception("%s, %s", repo, part.__name__)  # imprévu : on réessaie au prochain tour
     @poll.before_loop
     async def before(self): await self.bot.wait_until_ready()
-    @poll.error
-    async def failed(self, error): log.exception("poll", exc_info=error); self.poll.restart()
 
     async def look(self, repo):
         key, now = f"since:{repo}", dt.datetime.now(dt.timezone.utc)
