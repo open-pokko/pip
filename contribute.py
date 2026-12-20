@@ -199,8 +199,9 @@ class Contribute(commands.Cog):
         embed.add_field(name="Done so far", value=str(sum(o["status"] == "done" for o in others)))
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         lead = role(guild, "Maintainer")
-        sent = await desk.send(lead.mention if lead else None, embed=embed, allowed_mentions=discord.AllowedMentions(roles=True),
-                               view=buttons(("Assign", f"pip:ok:{rid}", GREEN), ("Refuse", f"pip:no:{rid}", DANGER), ("GitHub", i["html_url"])))
+        try: sent = await desk.send(lead.mention if lead else None, embed=embed, allowed_mentions=discord.AllowedMentions(roles=True),
+                                    view=buttons(("Assign", f"pip:ok:{rid}", GREEN), ("Refuse", f"pip:no:{rid}", DANGER), ("GitHub", i["html_url"])))
+        except discord.HTTPException: self.db.move(rid, "pending", "cancelled"); raise  # l'équipe n'a rien vu : la personne doit pouvoir redemander
         self.db.run("UPDATE requests SET message_id = ? WHERE id = ?", sent.id, rid)
         done = tr(interaction, f"Sent! A maintainer will read it, and I'll message you.", "C'est envoyé ! Un mainteneur va la lire, et je t'écris dès que j'ai la réponse.")
         comment = not await self.commented(repo, i["number"], me["login"])

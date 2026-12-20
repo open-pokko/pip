@@ -146,6 +146,12 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         await self.link(self.alex); user = thing(discord.User, id=10, display_name="alex", mention="<@10>"); user.name = "alex"
         i = await self.request(user, 1); self.assertIn("Sent!", self.said(i)); self.desk.send.assert_awaited_once()
 
+    async def test_request_that_never_reached_the_team(self):
+        await self.link(self.alex); self.desk.send.side_effect = refusal()
+        with self.assertRaises(discord.HTTPException): await self.request(self.alex, 1)
+        self.assertEqual(self.bot.store.active(10), []); self.desk.send.side_effect = None
+        i = await self.request(self.alex, 1); self.assertIn("Sent!", self.said(i))
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position
