@@ -141,6 +141,11 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         m = moderation.Moderation(self.bot); self.sam.create_dm = AsyncMock(); self.sam.mutual_guilds = [self.guild]; self.sam.send.side_effect = refusal(discord.Forbidden, 403, 50007)
         i, act = self.act(self.boss), AsyncMock(); await m.punish(i, self.sam, "banned", "🔨", "spam", act); act.assert_awaited_once(); self.assertIn("weren't told", self.said(i))
 
+    async def test_request_from_a_private_message(self):
+        """Le message d'accueil mène aux issues : là, Discord donne un User, sans date d'arrivée."""
+        await self.link(self.alex); user = thing(discord.User, id=10, display_name="alex", mention="<@10>"); user.name = "alex"
+        i = await self.request(user, 1); self.assertIn("Sent!", self.said(i)); self.desk.send.assert_awaited_once()
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

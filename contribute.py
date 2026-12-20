@@ -195,7 +195,7 @@ class Contribute(commands.Cog):
         others = self.db.all("SELECT status FROM requests WHERE discord_id = ? AND id != ?", interaction.user.id, rid)
         embed = card(f"**{ref(self.db.request(rid))}** {safe(i['title'])}\n\n>>> {safe(plan)}", title=f"{me['first_name']} wants to work on this", color=AMBER)
         embed.add_field(name="Who", value=f"{interaction.user.mention}\n[{me['login']}](https://github.com/{me['login']})")
-        embed.add_field(name="Here since", value=discord.utils.format_dt(interaction.user.joined_at or discord.utils.utcnow(), "R"))
+        embed.add_field(name="Here since", value=discord.utils.format_dt(getattr(guild.get_member(interaction.user.id), "joined_at", None) or discord.utils.utcnow(), "R"))
         embed.add_field(name="Done so far", value=str(sum(o["status"] == "done" for o in others)))
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         lead = role(guild, "Maintainer")
