@@ -58,7 +58,8 @@ class Moderation(commands.Cog):
         """Prévient la personne, agit, note dans le journal."""
         await interaction.response.defer(ephemeral=True, thinking=True)
         # Avant d'agir : après une expulsion, on ne peut plus lui écrire.
-        note = await member.send(embed=card(f"You have been **{verb}** on **{interaction.guild.name}**{extra}.\n**Why:** {safe(reason)}", color=color)) if await self.reachable(member) else None
+        try: note = await member.send(embed=card(f"You have been **{verb}** on **{interaction.guild.name}**{extra}.\n**Why:** {safe(reason)}", color=color)) if await self.reachable(member) else None
+        except discord.HTTPException: note = None  # messages privés fermés : la sanction s'applique quand même
         try: await act()
         except discord.HTTPException as e:
             if note: await note.delete()

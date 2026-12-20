@@ -9,6 +9,8 @@ from github import GitHub, GitHubError
 def thing(cls, **k):
     m = MagicMock(spec=cls); m.configure_mock(**k); return m
 
+def refusal(cls=discord.HTTPException, status=500, code=0): return cls(MagicMock(status=status, reason="no"), {"code": code, "message": "no"})
+
 def a_role(name, pos, rid): r = MagicMock(spec=discord.Role, id=rid, managed=False, position=pos, mention=f"<@&{rid}>"); r.name = name; r.is_default.return_value = False; return r
 
 class FakeGitHub:
@@ -133,6 +135,11 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         await round(); self.assertEqual(titles(), [])                                                    # rien en double
         world["stars"] = 4; await round(); world["stars"] = 5; await round(); self.assertEqual(titles(), [])   # une étoile retirée puis remise
         world |= dict(head=20, lost=True); await round(); self.assertEqual(titles(), ["[nest] History rewritten"])
+
+    async def test_closed_private_messages(self):
+        """Quelqu'un qui n'accepte pas les messages privés peut quand même être sanctionné."""
+        m = moderation.Moderation(self.bot); self.sam.create_dm = AsyncMock(); self.sam.mutual_guilds = [self.guild]; self.sam.send.side_effect = refusal(discord.Forbidden, 403, 50007)
+        i, act = self.act(self.boss), AsyncMock(); await m.punish(i, self.sam, "banned", "🔨", "spam", act); act.assert_awaited_once(); self.assertIn("weren't told", self.said(i))
 
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
