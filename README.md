@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181c?style=flat-square&labelColor=35353b" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-18181c?style=flat-square&labelColor=35353b" alt="MITNC-1.0 license"></a>
   <img src="https://img.shields.io/badge/Python-3.13-18181c?style=flat-square&labelColor=35353b" alt="Python 3.13">
   <img src="https://img.shields.io/badge/RAM-~45%20MB-18181c?style=flat-square&labelColor=35353b" alt="About 45 MB of memory">
   <a href="https://discord.gg/SmmC2MztSM"><img src="https://img.shields.io/badge/Discord-join%20us-18181c?style=flat-square&labelColor=35353b" alt="Join our Discord"></a>
@@ -79,4 +79,4 @@ Issues and pull requests are welcome: start with the [guide](https://github.com/
 
 ## License
 
-[MIT](LICENSE). The Geist font is under the [SIL Open Font License](assets/OFL.txt).
+[MITNC-1.0](LICENSE): MIT-style terms for everyone except Anthropic, PBC. It is source-available, not an OSI-approved open source license. Third-party code keeps its own license, and versions published before this change stay under MIT. The Geist font is under the [SIL Open Font License](assets/OFL.txt).
