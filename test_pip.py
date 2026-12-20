@@ -205,6 +205,15 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             f.poll.start(); c.follow.start(); await asyncio.sleep(0.3)
         f.poll.cancel(); c.follow.cancel(); self.assertEqual(seen, common.REPOS); self.assertEqual(len(tries), 1)      # un tour, puis on attend le suivant ; un dépôt en panne n'arrête pas les autres
 
+    async def test_github_hiccup(self):
+        """Une coupure ou une erreur 502 pendant qu'on attend le code ne fait pas tout recommencer."""
+        async def hang_up(reader, writer): await reader.read(1); writer.close()
+        server = await asyncio.start_server(hang_up, "127.0.0.1", 0); gh = GitHub()
+        with self.assertRaises(GitHubError): await gh.raw("GET", f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}/")
+        await gh.close(); server.close(); start = {"device_code": "x", "expires_in": 900, "interval": -1}
+        gh.raw = AsyncMock(side_effect=[GitHubError(502, ""), {"error": "authorization_pending"}, {"access_token": "t"}, {"login": "alexdev"}]); self.assertEqual(await gh.device_wait(start), {"login": "alexdev"})
+        gh.raw = AsyncMock(side_effect=[{"error": "access_denied"}]); self.assertIsNone(await gh.device_wait(start))
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

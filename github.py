@@ -21,10 +21,12 @@ class GitHub:
     async def raw(self, method, url, token=None, **kwargs):
         if not self.session: self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25), headers={"User-Agent": "open-pokko-pip", "X-GitHub-Api-Version": "2022-11-28"})
         headers = {"Accept": kwargs.pop("accept", "application/json")} | ({"Authorization": f"Bearer {token}"} if token else {})
-        async with self.session.request(method, url, headers=headers, **kwargs) as r:
-            text = await r.text()
-            if r.status >= 400: raise GitHubError(r.status, text)
-            return json.loads(text) if text else None
+        try:
+            async with self.session.request(method, url, headers=headers, **kwargs) as r:
+                text = await r.text()
+                if r.status >= 400: raise GitHubError(r.status, text)
+                return json.loads(text) if text else None
+        except (aiohttp.ClientError, json.JSONDecodeError) as e: raise GitHubError(0, repr(e)) from e  # coupure, ou page d'erreur à la place du JSON
 
     async def installation(self):
         async with self.lock:
@@ -74,8 +76,9 @@ class GitHub:
         wait, end = int(start.get("interval", 5)), time.monotonic() + min(limit, int(start["expires_in"]))
         while time.monotonic() < end:
             await asyncio.sleep(wait + 1)
-            got = await self.raw("POST", "https://github.com/login/oauth/access_token", params={
+            try: got = await self.raw("POST", "https://github.com/login/oauth/access_token", params={
                 "client_id": self.client_id, "device_code": start["device_code"], "grant_type": "urn:ietf:params:oauth:grant-type:device_code"})
+            except (GitHubError, OSError, asyncio.TimeoutError): continue  # un raté de GitHub : le code de la personne est toujours bon
             if "access_token" in got: return await self.raw("GET", f"{API}/user", got["access_token"])
             error = got.get("error")
             if error == "slow_down": wait = int(got.get("interval", wait + 5))
