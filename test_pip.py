@@ -158,6 +158,12 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(discord.Forbidden): await door(True)
         self.hall.set_permissions.side_effect = None; self.assertIn("closed for now", await door(True)); self.assertIn("Already", await door(True)); self.assertIn("Open again", await door(False))
 
+    async def test_report_is_sent_again_if_the_team_missed_it(self):
+        m = moderation.Moderation(self.bot); log = thing(discord.TextChannel); log.name = "mod-log"; log.send = AsyncMock(side_effect=refusal()); self.guild.channels.append(log)
+        bad = MagicMock(id=9, content="rude", attachments=[], created_at=discord.utils.utcnow(), jump_url="https://discord.com/x"); bad.author.mention, bad.channel.mention = "<@5>", "<#6>"
+        with self.assertRaises(discord.HTTPException): await m.report(self.act(self.alex), bad)
+        log.send.side_effect = None; log.send.reset_mock(); await m.report(self.act(self.alex), bad); await m.report(self.act(self.sam), bad); log.send.assert_awaited_once()
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

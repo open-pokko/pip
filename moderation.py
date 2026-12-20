@@ -208,7 +208,7 @@ class Moderation(commands.Cog):
         if message.author == interaction.user or message.author == self.bot.user: return await tell(interaction, tr(interaction, "Nothing to report here.", "Rien à signaler ici."), color=AMBER)
         key = f"report:{message.id}"
         if not self.db.get(key):
-            self.db.set(key, 1); desk = channel(self.bot.home, "mod-log"); staff = role(self.bot.home, "Moderator")
+            desk = channel(self.bot.home, "mod-log"); staff = role(self.bot.home, "Moderator")
             if not desk: return await tell(interaction, "The team's channel is missing.", color=RED)
             embed = card(f">>> {cut(message.content, 1500) or '*(no text)*'}", title="Reported message", color=RED, timestamp=message.created_at)
             embed.add_field(name="From", value=message.author.mention).add_field(name="In", value=message.channel.mention).add_field(name="Reported by", value=interaction.user.mention)
@@ -216,6 +216,7 @@ class Moderation(commands.Cog):
             at = f"{message.channel.id}:{message.id}"
             await desk.send(staff.mention if staff else None, embed=embed, allowed_mentions=discord.AllowedMentions(roles=True), view=buttons(
                 ("Delete", f"pip:rdel:{at}", DANGER), ("Mute 1 hour", f"pip:rmute:{message.author.id}", DANGER), ("Nothing wrong", f"pip:rok"), ("See it", message.jump_url)))
+            self.db.set(key, 1)
         await tell(interaction, tr(interaction, "Thank you. The team will have a look, and nobody else knows you reported it.", "Merci. L'équipe va regarder, et personne d'autre ne sait que c'est toi."), color=MINT)
 
     async def handled(self, interaction, text, color):
