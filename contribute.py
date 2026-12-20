@@ -132,8 +132,11 @@ class Contribute(commands.Cog):
     async def pick_repo(self, interaction):
         if not await self.known(interaction): return
         await self.wait(interaction)
-        counts = await asyncio.gather(*(self.free(r) for r in REPOS))
-        choices = [(r, c) for r, c in zip(REPOS, counts) if c]
+        counts = await asyncio.gather(*(self.free(r) for r in REPOS), return_exceptions=True)
+        lost = [c for c in counts if isinstance(c, Exception)]
+        if len(lost) == len(REPOS): raise lost[0]
+        for e in lost: log.warning("pick: %s", e)
+        choices = [(r, c) for r, c in zip(REPOS, counts) if c and c not in lost]
         if not choices:
             return await self.show(interaction, card(tr(interaction, f"Nothing to pick up right now. Take the **New issues** role to be told first, or suggest something in {link('ideas', self.bot.home)}.",
                                                         f"Rien à prendre pour l'instant. Prends le rôle **New issues** pour être prévenu, ou propose une idée dans {link('ideas', self.bot.home)}.")), buttons((tr(interaction, "My roles", "Mes rôles"), "pip:roles")))
