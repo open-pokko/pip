@@ -15,7 +15,7 @@ def length(text):
     total = sum(int(n) * {"m": 60, "h": 3600, "d": 86400, "j": 86400, "w": 604800}[u] for n, u in parts)
     return dt.timedelta(seconds=total) if 60 <= total <= 28 * 86400 else None
 
-class Announce(discord.ui.Modal, title="New announcement"):
+class Announce(Form, title="New announcement"):
     head = discord.ui.TextInput(label="Title", max_length=200)
     text = discord.ui.TextInput(label="Text (Markdown works)", style=discord.TextStyle.paragraph, max_length=3500)
     def __init__(self, cog, ping, image): super().__init__(timeout=1800); self.cog, self.ping, self.image = cog, ping, image

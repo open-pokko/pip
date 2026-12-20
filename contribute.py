@@ -13,7 +13,7 @@ url = lambda r: f"https://github.com/{ORG}/{r['repo']}/{'pull' if r['kind'] == '
 ref = lambda r: f"[{r['repo']} #{r['number']}]({url(r)})"
 
 
-class NameForm(discord.ui.Modal):
+class NameForm(Form):
     def __init__(self, cog, fr):
         super().__init__(title="Faisons connaissance" if fr else "Nice to meet you", timeout=600)
         self.cog = cog
@@ -29,7 +29,7 @@ class NameForm(discord.ui.Modal):
         await self.cog.link_github(interaction, name, self.about.value.strip())
 
 
-class PlanForm(discord.ui.Modal):
+class PlanForm(Form):
     def __init__(self, cog, repo, item, fr):
         super().__init__(title=cut(f"{repo} #{item['number']}", 45), timeout=1800)
         self.cog, self.repo, self.item = cog, repo, item
@@ -40,7 +40,7 @@ class PlanForm(discord.ui.Modal):
     async def on_submit(self, interaction): await self.cog.send_request(interaction, self.repo, self.item, self.plan.value.strip())
 
 
-class RefuseForm(discord.ui.Modal, title="Refuse this request"):
+class RefuseForm(Form, title="Refuse this request"):
     reason = discord.ui.TextInput(label="Why? (sent to the person)", style=discord.TextStyle.paragraph, max_length=500, required=False)
     def __init__(self, cog, rid): super().__init__(timeout=900); self.cog, self.rid = cog, rid
     async def on_submit(self, interaction): await self.cog.refuse(interaction, self.rid, self.reason.value.strip())

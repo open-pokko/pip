@@ -164,6 +164,11 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(discord.HTTPException): await m.report(self.act(self.alex), bad)
         log.send.side_effect = None; log.send.reset_mock(); await m.report(self.act(self.alex), bad); await m.report(self.act(self.sam), bad); log.send.assert_awaited_once()
 
+    async def test_a_form_that_fails_says_so(self):
+        """Discord n'appelle pas main.oops pour un formulaire : sans réponse, la personne voit « réfléchit… » un quart d'heure."""
+        for form in (contribute.NameForm(self.cog, False), contribute.PlanForm(self.cog, "nest", {"number": 1}, False), contribute.RefuseForm(self.cog, 1), moderation.Announce(None, "nobody", None)):
+            i, error = self.act(self.alex), GitHubError(502, ""); i.client.oops = AsyncMock(); await form.on_error(i, error); i.client.oops.assert_awaited_once_with(i, error)
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position

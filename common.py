@@ -81,6 +81,10 @@ def buttons(*items):
         else: view.add_item(discord.ui.Button(label=label, custom_id=target, style=style or discord.ButtonStyle.secondary, emoji=icon))
     return view
 
+class Form(discord.ui.Modal):
+    """Un formulaire : s'il échoue, la personne le sait, comme pour un bouton."""
+    async def on_error(self, interaction, error): await interaction.client.oops(interaction, error)
+
 async def tell(interaction, text="", **kwargs):
     """Réponse que seule la personne voit."""
     if text: kwargs["embed"] = card(text, color=kwargs.pop("color", CORAL), title=kwargs.pop("title", None))
