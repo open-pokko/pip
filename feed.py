@@ -39,7 +39,8 @@ class Feed(commands.Cog):
         since = self.db.get(key)
         if not since: return self.db.set(key, stamp(now))  # premier passage : on ne raconte pas le passé
         # Une minute de marge : GitHub indexe parfois en retard. « first » évite de raconter deux fois.
-        items = await self.gh("GET", f"/repos/{ORG}/{repo}/issues", params={"state": "all", "sort": "updated", "direction": "asc", "per_page": "100", "since": stamp(dt.datetime.fromisoformat(since) - dt.timedelta(minutes=1))})
+        since = stamp(dt.datetime.fromisoformat(since) - dt.timedelta(minutes=1))
+        items = await self.gh("GET", f"/repos/{ORG}/{repo}/issues", params={"state": "all", "sort": "updated", "direction": "asc", "per_page": "100", "since": since})
         for i in items:
             pr, bot = "pull_request" in i, i["user"]["type"] == "Bot"
             if i["created_at"] >= since and not bot and self.first(f"new:{repo}:{i['number']}"): await self.opened(repo, i, pr)
@@ -92,7 +93,7 @@ class Feed(commands.Cog):
             for kind in ("issues", "pulls"):  # la discussion, puis les remarques sur le code
                 for c in await self.gh("GET", f"/repos/{ORG}/{repo}/{kind}/comments", params={"since": margin, "sort": "updated", "direction": "asc", "per_page": "100"}):
                     user = c.get("user") or {}
-                    if c["created_at"] < since or user.get("type") == "Bot" or not self.first(f"comment:{c['id']}"): continue
+                    if c["created_at"] < margin or user.get("type") == "Bot" or not self.first(f"comment:{c['id']}"): continue
                     number = (c.get("issue_url") or c.get("pull_request_url") or "").rsplit("/", 1)[-1]
                     await self.post("github", self.by(card(safe(cut((c["body"] or "").strip(), 400)), title=f"[{repo}] 💬 New comment on #{number}", url=c["html_url"], color=GREY), user))
         self.db.set(key, now)

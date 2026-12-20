@@ -186,6 +186,14 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         f.gh = AsyncMock(side_effect=lambda m, path, **k: [] if "releases" in path else [issue])
         self.bot.store.set("since:nest", "2026-05-01T00:00:00Z"); await f.look("nest"); self.assertEqual(self.bot.store.request(1)["status"], "done"); self.assertEqual(self.bot.store.active(10), [])
 
+    async def test_issue_that_github_shows_late(self):
+        f = feed.Feed(self.bot); f.post = AsyncMock(); who = {"type": "User", "login": "x", "id": 3, "html_url": "https://x", "avatar_url": "https://x"}
+        late = self.gh.issues[1] | dict(created_at="2026-05-01T00:00:00Z", user=who); comment = dict(id=1, created_at="2026-05-01T00:00:00Z", user=who, body="Hi", html_url="https://c", issue_url="https://api/issues/1")
+        f.gh = AsyncMock(side_effect=lambda m, path, **k: [] if "releases" in path or "pulls" in path else [comment] if "comments" in path else [late])
+        for key in ("since:nest", "comments:nest"): self.bot.store.set(key, "2026-05-01T00:00:20Z")    # créées 20 s avant le dernier passage, qui ne les a pas vues
+        for _ in range(2): await f.look("nest"); await f.comments("nest")
+        self.assertEqual([c.args[1].title for c in f.post.await_args_list], ["📌 New issue · Issue 1", "[nest] 💬 New comment on #1"])
+
     async def test_moderation_rank(self):
         m = moderation.Moderation(self.bot); low, high, top = a_role("a", 1, 21), a_role("b", 2, 22), a_role("c", 3, 23)
         for r in (low, high, top): r.__ge__ = lambda s, o: s.position >= o.position
